@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>思维导图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .mindmap-container {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow-x: auto;
+        }
+
+        .mindmap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .node-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            min-width: 150px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .node-content:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .node-content.root {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            font-size: 1.3em;
+            font-weight: bold;
+            min-width: 200px;
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .node-content.level-1 {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .node-content.level-2 {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            box-shadow: 0 4px 15px rgba(67, 233, 123, 0.4);
+        }
+
+        .node-content.level-3 {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            box-shadow: 0 4px 15px rgba(250, 112, 154, 0.4);
+        }
+
+        .toggle-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+            z-index: 3;
+        }
+
+        .toggle-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .children {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            transition: all 0.5s ease;
+            overflow: hidden;
+        }
+
+        .children.collapsed {
+            max-height: 0;
+            margin-top: 0;
+            opacity: 0;
+        }
+
+        .children.expanded {
+            max-height: 2000px;
+            opacity: 1;
+        }
+
+        .line {
+            width: 2px;
+            height: 20px;
+            background: #667eea;
+            margin-bottom: 0;
+        }
+
+        .horizontal-line {
+            height: 2px;
+            background: #667eea;
+            position: absolute;
+            top: -10px;
+        }
+
+        /* 详情面板 */
+        .detail-panel {
+            position: fixed;
+            top: 0;
+            right: -500px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.3);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .detail-panel.show {
+            right: 0;
+        }
+
+        .detail-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .detail-panel .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.3s;
+        }
+
+        .detail-panel .close-btn:hover {
+            color: #f5576c;
+        }
+
+        .detail-item {
+            margin-bottom: 20px;
+        }
+
+        .detail-item label {
+            font-weight: bold;
+            color: #666;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .detail-item p {
+            color: #333;
+            line-height: 1.6;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .branches {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+        }
+
+        .branch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 项目规划思维导图</h1>
+        
+        <div class="mindmap-container">
+            <div class="mindmap" id="mindmap">
+                <!-- 思维导图将通过 JavaScript 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情面板 -->
+    <div class="overlay" id="overlay"></div>
+    <div class="detail-panel" id="detailPanel">
+        <button class="close-btn" onclick="closeDetail()">×</button>
+        <h2 id="detailTitle">节点详情</h2>
+        <div id="detailContent"></div>
+    </div>
+
+    <script>
+        // 思维导图数据
+        const mindMapData = {
+            id: 'root',
+            title: '项目规划',
+            description: '这是一个完整的项目规划，包括所有关键阶段和任务。',
+            details: {
+                '负责人': '张三',
+                '开始日期': '2024-01-01',
+                '结束日期': '2024-12-31',
+                '状态': '进行中',
+                '备注': '需要定期回顾和调整计划'
+            },
+            children: [
+                {
+                    id: 'phase1',
+                    title: '需求分析',
+                    description: '收集和分析项目需求，确定项目范围和目标。',
+                    details: {
+                        '负责人': '李四',
+                        '工期': '2周',
+                        '优先级': '高',
+                        '交付物': '需求文档、原型设计'
+                    },
+                    children: [
+                        {
+                            id: 'task1-1',
+                            title: '用户调研',
+                            description: '通过访谈和问卷了解用户需求。',
+                            details: {
+                                '负责人': '王五',
+                                '工期': '1周',
+                                '方法': '深度访谈、在线问卷',
+                                '样本量': '50+'
+                            }
+                        },
+                        {
+                            id: 'task1-2',
+                            title: '竞品分析',
+                            description: '分析市场上同类产品的优缺点。',
+                            details: {
+                                '负责人': '赵六',
+                                '工期': '1周',
+                                '竞品数量': '5个',
+                                '分析维度': '功能、用户体验、定价'
+                            }
+                        }
+                    ]
+                },
+                {
+                    id: 'phase2',
+                    title: '系统设计',
+                    description: '进行系统架构设计和数据库设计。',
+                    details: {
+                        '负责人': '钱七',
+                        '工期': '3周',
+                        '优先级': '高',
+                        '交付物': '架构文档、数据库设计文档'
+                    },
+                    children: [
+                        {
+                            id: 'task2-1',
+                            title: '架构设计',
+                            description: '设计系统整体架构和技术选型。',
+                            details: {
+                                '负责人': '孙八',
+                                '技术栈': 'Vue3 + Node.js + MySQL',
+                                '架构模式': '微服务',
+                                '部署方式': 'Docker + K8s'
+                            }
+                        },
+                        {
+                            id: 'task2-2',
+                            title: '数据库设计',
+                            description: '设计数据库表结构和关系。',
+                            details: {
+                                '负责人': '周九',
+                                '数据库': 'MySQL 8.0',
+                                '表数量': '20+',
+                                '规范': '第三范式'
+                            }
+                        },
+                        {
+                            id: 'task2-3',
+                            title: '接口设计',
+                            description: '设计 RESTful API 接口规范。',
+                            details: {
+                                '负责人': '吴十',
+                                '接口数量': '50+',
+                                '文档工具': 'Swagger',
+                                '认证方式': 'JWT'
+                            }
+                        }
+                    ]
+                },
+                {
+                    id: 'phase3',
+                    title: '开发实施',
+                    description: '按照设计文档进行代码开发。',
+                    details: {
+                        '负责人': '郑十一',
+                        '工期': '8周',
+                        '优先级': '高',
+                        '开发模式': '敏捷开发'
+                    },
+                    children: [
+                        {
+                            id: 'task3-1',
+                            title: '前端开发',
+                            description: '实现用户界面和交互逻辑。',
+                            details: {
+                                '负责人': '前端团队',
+                                '框架': 'Vue3',
+                                'UI库': 'Element Plus',
+                                '页面数量': '30+'
+                            }
+                        },
+                        {
+                            id: 'task3-2',
+                            title: '后端开发',
+                            description: '实现业务逻辑和数据接口。',
+                            details: {
+                                '负责人': '后端团队',
+                                '语言': 'Node.js',
+                                '框架': 'Express',
+                                '接口数量': '50+'
+                            }
+                        },
+                        {
+                            id: 'task3-3',
+                            title: '单元测试',
+                            description: '编写和执行单元测试用例。',
+                            details: {
+                                '负责人': '测试团队',
+                                '覆盖率目标': '80%',
+                                '测试框架': 'Jest',
+                                '用例数量': '200+'
+                            }
+                        }
+                    ]
+                },
+                {
+                    id: 'phase4',
+                    title: '测试上线',
+                    description: '进行系统测试并部署上线。',
+                    details: {
+                        '负责人': '冯十二',
+                        '工期': '2周',
+                        '优先级': '高',
+                        '环境': '生产环境'
+                    },
+                    children: [
+                        {
+                            id: 'task4-1',
+                            title: '集成测试',
+                            description: '测试各模块之间的集成。',
+                            details: {
+                                '负责人': '测试团队',
+                                '测试类型': '端到端测试',
+                                '自动化工具': 'Cypress',
+                                '场景数量': '100+'
+                            }
+                        },
+                        {
+                            id: 'task4-2',
+                            title: '性能测试',
+                            description: '测试系统性能和负载能力。',
+                            details: {
+                                '负责人': '运维团队',
+                                '工具': 'JMeter',
+                                '并发用户': '1000+',
+                                '响应时间': '< 2秒'
+                            }
+                        },
+                        {
+                            id: 'task4-3',
+                            title: '部署上线',
+                            description: '将系统部署到生产环境。',
+                            details: {
+                                '负责人': '运维团队',
+                                '部署方式': '蓝绿部署',
+                                '回滚方案': '有',
+                                '监控': 'Prometheus + Grafana'
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // 创建节点
+        function createNode(nodeData, level = 0) {
+            const nodeDiv = document.createElement('div');
+            nodeDiv.className = 'node';
+            nodeDiv.dataset.id = nodeData.id;
+
+            // 节点内容
+            const contentDiv = document.createElement('div');
+            contentDiv.className = `node-content ${level === 0 ? 'root' : 'level-' + level}`;
+            contentDiv.textContent = nodeData.title;
+            contentDiv.onclick = (e) => {
+                e.stopPropagation();
+                showDetail(nodeData);
+            };
+            nodeDiv.appendChild(contentDiv);
+
+            // 如果有子节点，添加展开/收起按钮和子节点容器
+            if (nodeData.children && nodeData.children.length > 0) {
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'toggle-btn';
+                toggleBtn.textContent = '−';
+                toggleBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    toggleChildren(nodeDiv);
+                };
+                nodeDiv.appendChild(toggleBtn);
+
+                const line = document.createElement('div');
+                line.className = 'line';
+                nodeDiv.appendChild(line);
+
+                const childrenDiv = document.createElement('div');
+                childrenDiv.className = 'children expanded';
+                
+                // 根据子节点数量决定布局
+                if (nodeData.children.length > 2) {
+                    const branchesDiv = document.createElement('div');
+                    branchesDiv.className = 'branches';
+                    
+                    nodeData.children.forEach((child, index) => {
+                        const branchDiv = document.createElement('div');
+                        branchDiv.className = 'branch';
+                        branchDiv.appendChild(createNode(child, level + 1));
+                        branchesDiv.appendChild(branchDiv);
+                    });
+                    
+                    childrenDiv.appendChild(branchesDiv);
+                } else {
+                    nodeData.children.forEach(child => {
+                        childrenDiv.appendChild(createNode(child, level + 1));
+                    });
+                }
+
+                nodeDiv.appendChild(childrenDiv);
+            }
+
+            return nodeDiv;
+        }
+
+        // 切换子节点显示状态
+        function toggleChildren(nodeDiv) {
+            const childrenDiv = nodeDiv.querySelector('.children');
+            const toggleBtn = nodeDiv.querySelector('.toggle-btn');
+            
+            if (childrenDiv.classList.contains('expanded')) {
+                childrenDiv.classList.remove('expanded');
+                childrenDiv.classList.add('collapsed');
+                toggleBtn.textContent = '+';
+            } else {
+                childrenDiv.classList.remove('collapsed');
+                childrenDiv.classList.add('expanded');
+                toggleBtn.textContent = '−';
+            }
+        }
+
+        // 显示详情
+        function showDetail(nodeData) {
+            const detailPanel = document.getElementById('detailPanel');
+            const overlay = document.getElementById('overlay');
+            const detailTitle = document.getElementById('detailTitle');
+            const detailContent = document.getElementById('detailContent');
+
+            detailTitle.textContent = nodeData.title;
+            
+            let contentHTML = '';
+            
+            if (nodeData.description) {
+                contentHTML += `
+                    <div class="detail-item">
+                        <label>描述</label>
+                        <p>${nodeData.description}</p>
+                    </div>
+                `;
+            }
+
+            if (nodeData.details) {
+                for (const [key, value] of Object.entries(nodeData.details)) {
+                    contentHTML += `
+                        <div class="detail-item">
+                            <label>${key}</label>
+                            <p>${value}</p>
+                        </div>
+                    `;
+                }
+            }
+
+            if (nodeData.children && nodeData.children.length > 0) {
+                contentHTML += `
+                    <div class="detail-item">
+                        <label>子节点数量</label>
+                        <p>${nodeData.children.length} 个</p>
+                    </div>
+                `;
+            }
+
+            detailContent.innerHTML = contentHTML;
+            detailPanel.classList.add('show');
+            overlay.classList.add('show');
+        }
+
+        // 关闭详情
+        function closeDetail() {
+            const detailPanel = document.getElementById('detailPanel');
+            const overlay = document.getElementById('overlay');
+            
+            detailPanel.classList.remove('show');
+            overlay.classList.remove('show');
+        }
+
+        // 点击遮罩层关闭详情
+        document.getElementById('overlay').onclick = closeDetail;
+
+        // 初始化思维导图
+        function initMindMap() {
+            const mindmapContainer = document.getElementById('mindmap');
+            mindmapContainer.appendChild(createNode(mindMapData));
+        }
+
+        // 页面加载完成后初始化
+        window.onload = initMindMap;
+    </script>
+</body>
+</html>
